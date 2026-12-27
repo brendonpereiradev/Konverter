@@ -1,14 +1,21 @@
 /* Papel eletrônico, caneta azul e marca-texto: o material de quem estuda. */
 :root {
-  --eletronico: #e1e5e1;
-  --folha: #fbfcfa;
-  --tinta: #20272b;
-  --lapis: #535e63;
-  --traco: #c3cac5;
-  --caneta: #1d4aa8;
-  --caneta-forte: #143a89;
+  color-scheme: light dark;
+  --eletronico: light-dark(#e1e5e1, #1e2426);
+  --folha: light-dark(#fbfcfa, #2a3235);
+  --alto: light-dark(#fff, #343e42);
+  --tinta: light-dark(#20272b, #e4e9e5);
+  --lapis: light-dark(#535e63, #a5b0ac);
+  --traco: light-dark(#c3cac5, #3b464a);
+  --borda: light-dark(#8b9691, #6b7a7c);
+  --caneta: light-dark(#1d4aa8, #9dbdff);
+  --caneta-forte: light-dark(#143a89, #bdd2ff);
+  --sobre-caneta: light-dark(#fff, #10213f);
+  --corretivo: light-dark(#a8231c, #ff9d92);
+  /* O aparelho, o papel e o marca-texto são os mesmos nos dois temas. */
+  --aparelho: #20272b;
+  --papel: #fbfcfa;
   --marca: #ffdf3d;
-  --corretivo: #a8231c;
   font: 16px/1.5 "Atkinson Hyperlegible Next Variable", "Segoe UI", sans-serif;
   color: var(--tinta);
   background: var(--eletronico);
@@ -19,10 +26,10 @@ body { margin: 0; user-select: none; overflow: hidden; }
 #app { height: 100vh; display: grid; grid-template: minmax(0, 1fr) / 272px minmax(0, 1fr); }
 #app:has(> .vazio) { grid-template-columns: 1fr; }
 #app.recebendo::after {
-  content: "Solte para adicionar";
+  content: "Adicionar";
   position: fixed; inset: 14px; display: grid; place-items: center;
   font-size: 1.6rem; font-weight: 650; color: var(--caneta);
-  border: 3px dashed var(--caneta); border-radius: 18px; background: rgb(225 229 225 / 0.92);
+  border: 3px dashed var(--caneta); border-radius: 18px; background: color-mix(in srgb, var(--eletronico) 92%, transparent);
 }
 
 h1 { font-size: 1.35rem; line-height: 1.25; font-weight: 680; letter-spacing: -0.01em; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
@@ -32,10 +39,10 @@ p { margin: 0; max-width: 68ch; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; border-radius: 8px; }
 :focus-visible { outline: 3px solid var(--caneta); outline-offset: 2px; }
-.principal { background: var(--caneta); color: #fff; font-weight: 650; padding: 0.6rem 1.15rem; }
+.principal { background: var(--caneta); color: var(--sobre-caneta); font-weight: 650; padding: 0.6rem 1.15rem; }
 .principal:hover { background: var(--caneta-forte); }
 .secundario { background: var(--folha); box-shadow: inset 0 0 0 1.5px var(--tinta); padding: 0.5rem 0.95rem; }
-.secundario:hover { background: #fff; box-shadow: inset 0 0 0 2px var(--tinta); }
+.secundario:hover { background: var(--alto); box-shadow: inset 0 0 0 2px var(--tinta); }
 .discreto { color: var(--caneta); padding: 0.5rem 0.6rem; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .discreto:hover { text-decoration-thickness: 2px; }
 .botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
@@ -50,19 +57,17 @@ button { cursor: pointer; border: 0; background: none; border-radius: 8px; }
 .vazio p { color: var(--lapis); }
 .vazio .botoes { margin-top: 0.5rem; }
 
-.aparelho { background: var(--tinta); border-radius: 20px; padding: 20px 20px 46px; }
+.aparelho { background: var(--aparelho); box-shadow: 0 0 0 1px light-dark(transparent, #56646a); border-radius: 20px; padding: 20px 20px 46px; }
 .parado { width: 250px; flex: none; }
-.visor { background: var(--folha); border-radius: 4px; aspect-ratio: 1072 / 1448; padding: 34px 26px; display: grid; align-content: space-evenly; }
+.visor { background: var(--papel); border-radius: 4px; aspect-ratio: 1072 / 1448; padding: 34px 26px; display: grid; align-content: space-evenly; }
 .visor i { height: 9px; border-radius: 5px; background: #a9b1ac; }
 .visor i:nth-child(2) { width: 84%; }
 .visor i:nth-child(5) { width: 58%; }
-.visor .marcado { background: var(--caneta); box-shadow: 0 0 0 9px var(--marca); border-radius: 2px; }
+.visor .marcado { background: #1d4aa8; box-shadow: 0 0 0 9px var(--marca); border-radius: 2px; }
 
 /* Lista de livros */
 .lateral { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; border-right: 1px solid var(--traco); }
-.entrada { padding: 18px 16px 12px; display: grid; justify-items: start; gap: 2px; }
-.entrada .secundario { width: 100%; }
-.entrada .discreto { padding-inline: 2px; }
+.entrada { padding: 18px 16px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fila { overflow-y: auto; }
 .todos:not(:empty) { padding: 0 16px 12px; }
 .todos .secundario { width: 100%; }
@@ -77,11 +82,12 @@ button { cursor: pointer; border: 0; background: none; border-radius: 8px; }
 .tirar { position: absolute; top: 8px; right: 6px; width: 26px; height: 26px; line-height: 1; color: var(--lapis); opacity: 0; }
 li:hover .tirar, .tirar:focus-visible { opacity: 1; }
 .tirar:hover { color: var(--corretivo); }
-.ajustes { padding: 14px 16px 18px; display: grid; gap: 10px; border-top: 1px solid var(--traco); }
+.ajustes { padding: 14px 16px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid var(--traco); }
 
+.ajustes .campo:first-child { grid-column: 1 / -1; }
 .campo { display: grid; gap: 3px; }
 .campo > span { font-size: 0.88rem; color: var(--lapis); }
-.campo input, .campo select, .campo textarea { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid #8b9691; border-radius: 6px; background: var(--folha); }
+.campo input, .campo select, .campo textarea { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--borda); border-radius: 6px; background: var(--folha); }
 
 /* Versão e problemas */
 .rodape { display: grid; justify-items: start; font-size: 0.88rem; }
@@ -109,7 +115,7 @@ li:hover .tirar, .tirar:focus-visible { opacity: 1; }
 
 /* Antes de converter */
 .painel { overflow: auto; min-width: 0; }
-.formulario { max-width: 660px; padding: 34px 40px; display: grid; gap: 22px; justify-items: start; }
+.formulario { max-width: 660px; min-height: 100%; margin: 0 auto; padding: 34px 40px; display: grid; gap: 22px; align-content: safe center; justify-items: start; }
 .formulario .dois { width: 100%; display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
 fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; width: 100%; }
 legend { padding: 0 0 6px; font-weight: 680; }
@@ -143,20 +149,24 @@ figure { margin: 0; min-width: 0; min-height: 0; display: grid; grid-template-ro
 iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 3px; background: #fff; }
 figcaption { display: flex; justify-content: center; align-items: center; gap: 10px; white-space: nowrap; min-height: 42px; color: var(--lapis); }
 figcaption label { font-variant-numeric: tabular-nums; }
-figcaption input { width: 4.2em; text-align: center; padding: 3px; border: 1px solid #8b9691; border-radius: 6px; background: var(--folha); appearance: textfield; }
+figcaption input { width: 4.2em; text-align: center; padding: 3px; border: 1px solid var(--borda); border-radius: 6px; background: var(--folha); appearance: textfield; }
 figcaption input::-webkit-inner-spin-button { display: none; }
 .passo { width: 34px; height: 34px; font-size: 1.35rem; line-height: 1; color: var(--tinta); }
 .passo:hover { background: var(--folha); }
 .menor { font-size: 0.95rem; }
 .maior { font-size: 1.4rem; }
-.kindle .secundario { font-size: 0.94rem; padding: 0.4rem 0.75rem; }
+.par { display: inline-flex; padding: 2px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--borda); }
+.par button { font-size: 0.94rem; padding: 0.25rem 0.75rem; border-radius: 7px; }
+.par button:hover { color: var(--tinta); }
+.par [aria-pressed="true"] { background: var(--caneta); color: var(--sobre-caneta); }
+.par [aria-pressed="true"]:hover { color: var(--sobre-caneta); }
 
 .conferir { overflow-y: auto; display: grid; align-content: start; gap: 8px; }
 .conferir p { font-size: 0.94rem; color: var(--lapis); }
 .notas { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; }
 .notas button { width: 100%; text-align: left; display: grid; grid-template-columns: 3.1em 1fr; gap: 8px; align-items: baseline; padding: 7px 6px; font-size: 0.94rem; line-height: 1.35; }
 .notas button:hover, .notas [aria-current] { background: var(--folha); }
-mark { color: var(--tinta); font-weight: 680; text-align: center; font-variant-numeric: tabular-nums; background: linear-gradient(97deg, transparent 2%, var(--marca) 7%, var(--marca) 94%, transparent 98%); border-radius: 5px 2px 6px 3px; }
+mark { color: #20272b; font-weight: 680; text-align: center; font-variant-numeric: tabular-nums; background: linear-gradient(97deg, transparent 2%, var(--marca) 7%, var(--marca) 94%, transparent 98%); border-radius: 5px 2px 6px 3px; }
 
 /* Janela estreita: a revisão desce para uma faixa abaixo das duas páginas. */
 @media (max-width: 1080px) {

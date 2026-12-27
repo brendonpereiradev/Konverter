@@ -60,8 +60,10 @@ export const enviar = (id: string, titulo: string, loja: string) =>
 export const salvar = (id: string, destino: string) => invoke<void>("salvar", { id, destino });
 
 export function falha(e: unknown): Falha {
-  if (e && typeof e === "object" && "mensagem" in e) return e as Falha;
-  return { mensagem: String(e), semTexto: false, cancelada: false };
+  const f = e && typeof e === "object" && "mensagem" in e ? (e as Falha) : { mensagem: String(e), semTexto: false, cancelada: false };
+  // As mensagens do Rust são trechos; aqui viram frases.
+  const m = f.mensagem.trim();
+  return { ...f, mensagem: m.charAt(0).toUpperCase() + m.slice(1) + (/[.!?]$/.test(m) ? "" : ".") };
 }
 
 export interface Recente {

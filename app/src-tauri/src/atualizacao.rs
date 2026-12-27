@@ -80,14 +80,14 @@ pub fn limpar(app: &AppHandle) {
 /// Fecha o app, instala e abre de novo.
 #[tauri::command(async)]
 pub fn atualizar(app: AppHandle) -> Result<(), Falha> {
-    let (nova, dados) = app.state::<Baixada>().tirar().ok_or("não há versão nova baixada")?;
+    let (nova, dados) = app.state::<Baixada>().tirar().ok_or("nenhuma atualização baixada")?;
     registro::anotar("atualizar", json!({ "versao": nova.version }));
     // Se der certo, o programa termina aqui dentro. As pastas de trabalho são
     // apagadas na próxima abertura.
     let Err(e) = nova.install(&dados) else { return Ok(()) };
     registro::anotar("atualizacao", json!({ "erro": e.to_string() }));
     app.state::<Baixada>().guardar(nova, dados);
-    Err(format!("a versão nova não pôde ser instalada: {e}").into())
+    Err(format!("falha ao instalar a atualização: {e}").into())
 }
 
 /// Com a janela já fechada, instala o que foi baixado, sem abrir de novo.

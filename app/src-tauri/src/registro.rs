@@ -154,7 +154,7 @@ fn relatar_de(pasta: &Path, p: &Pedido, destino: &Path, casa: &str) -> Result<Pa
     let linha = |a: &Value| format!("{}  {:<12} {}\n", campo(&a["quando"]), campo(&a["evento"]), a["dados"]);
 
     let descricao = Some(p.descricao.trim()).filter(|d| !d.is_empty()).unwrap_or("(não descrito)");
-    let livro = p.caminho.map_or("(nenhum em especial)".into(), |c| c.display().to_string());
+    let livro = p.caminho.map_or("(nenhum)".into(), |c| c.display().to_string());
     let mut texto = format!("Konverter {}\n\nO que aconteceu\n{descricao}\n\nLivro\n{livro}\n", p.versao);
     if let Some(c) = p.caminho {
         // Conversões têm um número; os passos seguintes só citam esse número.

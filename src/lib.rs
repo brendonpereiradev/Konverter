@@ -208,12 +208,12 @@ fn gerar_telas(p: &Pedido, parciais: &[(Formato, PathBuf)], perfil: &DeviceProfi
     if do_kindle.is_empty() {
         do_kindle.push((true, provisorio.path().join("telas.azw3")));
     }
-    (p.andamento)("Montando o livro", 0, 0);
+    (p.andamento)("Montando", 0, 0);
     for (so_kf8, parcial) in &do_kindle {
         o.kf8_only = *so_kf8;
         build_comic_with_options(paginas.path(), parcial, perfil, &o)
             .map_err(|e| anyhow!("falha ao gerar o arquivo do Kindle: {e}"))?;
-        (p.andamento)("Conferindo o livro pronto", 0, 0);
+        (p.andamento)("Conferindo", 0, 0);
         match (lido.telas, p.tipo) {
             (1.., _) => arquivo::conferir_telas(parcial, paginas.path(), lido.telas)?,
             // As tiras de webtoon são unidas e cortadas de novo.

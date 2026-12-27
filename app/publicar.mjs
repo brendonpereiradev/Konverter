@@ -13,7 +13,7 @@ const raiz = fileURLToPath(new URL("..", import.meta.url));
 const chave = join(homedir(), ".tauri", "konverter.key");
 const manifesto = join(raiz, "app/src-tauri/Cargo.toml");
 const pasta = join(raiz, "target/release/publicar");
-const INSTALADOR = "Instalar-Konverter.exe";
+const INSTALADOR = "Konverter-Setup.exe";
 
 const config = JSON.parse(readFileSync(join(raiz, "app/src-tauri/tauri.conf.json"), "utf8"));
 const endereco = config.plugins.updater.endpoints[0];

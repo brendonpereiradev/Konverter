@@ -83,6 +83,14 @@ struct Mancha {
     /// Só contornos, com o miolo vazio.
     fina: bool,
     bordas: usize,
+    /// Um traço em pé, com ou sem traços curtos nas pontas.
+    canto: Option<Lado>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Lado {
+    Esquerda,
+    Direita,
 }
 
 #[derive(Clone)]
@@ -262,11 +270,30 @@ fn manchas(sonda: &RgbImage, ppp: f32, letras: &[Letra]) -> (Vec<Mancha>, f32, [
             continue;
         }
         let maior = cores.values().max().copied().unwrap_or(0);
+        // Só há tinta no traço em pé e nos que saem das pontas dele?
+        let e = (ppp * 3.0).ceil() as usize;
+        let canto = [Lado::Esquerda, Lado::Direita].into_iter().find(|lado| {
+            let no_traco = |x: usize| if *lado == Lado::Esquerda { x < x0 + e } else { x + e >= x1 };
+            let na_ponta = |y: usize| y < y0 + e || y + e >= y1;
+            let mut alturas = vec![false; y1 - y0];
+            y1 - y0 > e * 8
+                && fila.iter().all(|&c| {
+                    let (cx, cy) = (c % cl * C, c / cl * C);
+                    (cy..(cy + C).min(a)).all(|y| {
+                        (cx..(cx + C).min(l)).filter(|x| tinta[y * l + x]).all(|x| {
+                            alturas[y - y0] |= no_traco(x);
+                            no_traco(x) || na_ponta(y)
+                        })
+                    })
+                })
+                && alturas.iter().filter(|v| **v).count() * 10 >= alturas.len() * 9
+        });
         saida.push(Mancha {
             area: Area { x0: x0 as f32 / ppp, y0: y0 as f32 / ppp, x1: x1 as f32 / ppp, y1: y1 as f32 / ppp },
             lisa: maior * 10 >= pontos * 8,
             fina: pontos * 12 < (x1 - x0) * (y1 - y0),
             bordas: [x0 <= 2, y0 <= 2, x1 + 2 >= l, y1 + 2 >= a].iter().filter(|b| **b).count(),
+            canto,
         });
     }
     (saida, if letras.is_empty() { 1.0 } else { vistas as f32 / letras.len() as f32 }, fundo)
@@ -624,6 +651,16 @@ impl Montador<'_> {
             v.sort_by(f32::total_cmp);
             v.get(v.len() / 5).map_or(l.tam * 1.5, |p| p.clamp(l.tam, l.tam * 2.1))
         };
+        // Texto alinhado só à direita: quem varia é o começo da linha.
+        let margem = |l: &Linha| {
+            let grupo: Vec<&Linha> = linhas.iter().filter(|o| parecida(o, l)).collect();
+            let esquerda = grupo.iter().map(|o| o.area.x0).fold(f32::MAX, f32::min);
+            let juntas = grupo.iter().filter(|o| (o.area.x1 - l.area.x1).abs() < 1.5).count();
+            // Num texto comum, a maioria das linhas começa no mesmo lugar.
+            let iguais = |o: &&Linha| grupo.iter().filter(|u| (u.area.x0 - o.area.x0).abs() < 1.0).count();
+            let maior = grupo.iter().map(iguais).max().unwrap_or(0);
+            (grupo.len() >= 4 && juntas * 10 >= grupo.len() * 9 && maior * 10 <= grupo.len() * 4).then_some(esquerda)
+        };
         let mut saida: Vec<(f32, f32, Paragrafo)> = Vec::new();
         let mut contadas = 0;
         for (k, l) in linhas.iter().enumerate() {
@@ -638,8 +675,10 @@ impl Montador<'_> {
                 let hifen = ultimo.texto.last().is_some_and(|c| c.0 == '-') && texto.starts_with(char::is_lowercase);
                 let palavra = l.letras.iter().skip(1).position(|&i| self.letras[i].espaco).unwrap_or(l.letras.len() - 1);
                 let palavra = self.letras[l.letras[palavra]].area.x1 - l.area.x0;
-                let caberia = palavra + l.tam * 0.8 < direita(a) - a.area.x1;
-                let centrada = (a.area.x0 + a.area.x1 - l.area.x0 - l.area.x1).abs() < 5.0;
+                let margem = margem(l);
+                let sobra = margem.map_or_else(|| direita(a) - a.area.x1, |x| a.area.x0 - x);
+                let caberia = palavra + l.tam * 0.8 < sobra;
+                let centrada = margem.is_some() || (a.area.x0 + a.area.x1 - l.area.x0 - l.area.x1).abs() < 5.0;
                 let avanca = l.area.x0 > a.area.x0 + l.tam * 0.8 && !(ultimo.item && contadas == 1) && !centrada;
                 let recua = l.area.x0 < a.area.x0 - l.tam * 0.8 && contadas >= 2 && !centrada;
                 // Frase que segue em minúscula é a mesma frase, mesmo que a
@@ -671,7 +710,13 @@ impl Montador<'_> {
             let (_, y1, p) = saida.last_mut().expect("criado acima");
             *y1 = l.area.y1;
             p.forte &= forte;
-            p.cheio = l.area.x1 > direita(l) - l.tam * 1.5;
+            // A última linha de um texto centralizado é mais curta dos dois lados.
+            let curta = !nova && {
+                let a = &linhas[k - 1];
+                let desvio = a.area.x0 + a.area.x1 - l.area.x0 - l.area.x1;
+                l.area.x0 > a.area.x0 + l.tam && l.area.x1 < a.area.x1 - l.tam && desvio.abs() < 5.0
+            };
+            p.cheio = l.area.x1 > direita(l) - l.tam * 1.5 && !curta;
             juntar(&mut p.texto, composta);
         }
         saida
@@ -782,6 +827,8 @@ pub struct Entendida {
     pub como_texto: Vec<usize>,
     /// Cor de fundo da página.
     pub fundo: [u8; 3],
+    /// Uma linha de um parágrafo ficou dentro de uma imagem.
+    pub engolida: bool,
 }
 
 /// `Err` traz o motivo para a página sair inteira como imagem.
@@ -789,17 +836,17 @@ pub fn entender(sonda: &RgbImage, ppp: f32, letras: &[Letra], ctx: &Contexto) ->
     let (largura, altura) = (sonda.width() as f32 / ppp, sonda.height() as f32 / ppp);
     let (manchas, vistas, fundo) = manchas(sonda, ppp, letras);
     if letras.is_empty() {
-        return if manchas.is_empty() { Ok(Entendida { blocos: Vec::new(), enfeites: Vec::new(), coluna: 0.0, como_texto: Vec::new(), fundo }) } else { Err("sem texto gravado".into()) };
+        return if manchas.is_empty() { Ok(Entendida { blocos: Vec::new(), enfeites: Vec::new(), coluna: 0.0, como_texto: Vec::new(), fundo, engolida: false }) } else { Err("sem texto gravado".into()) };
     }
     if manchas.is_empty() && vistas < 0.1 {
         // Página em branco com texto invisível.
-        return Ok(Entendida { blocos: Vec::new(), enfeites: Vec::new(), coluna: 0.0, como_texto: Vec::new(), fundo });
+        return Ok(Entendida { blocos: Vec::new(), enfeites: Vec::new(), coluna: 0.0, como_texto: Vec::new(), fundo, engolida: false });
     }
     if vistas < 0.9 {
-        return Err("o texto gravado não corresponde ao que aparece".into());
+        return Err("texto gravado diferente do exibido".into());
     }
     if letras.iter().filter(|l| l.desenho).count() * 5 > letras.len() {
-        return Err("o PDF não identifica as letras".into());
+        return Err("letras não identificadas no PDF".into());
     }
     let mut trechos = trechos(letras, ctx.fora);
     marcar_corridos(&mut trechos, largura, ctx.corpo);
@@ -827,7 +874,7 @@ pub fn entender(sonda: &RgbImage, ppp: f32, letras: &[Letra], ctx: &Contexto) ->
                     if lado && com_texto(a.area) && com_texto(b.area) {
                         tabelas.push(a.area.unir(b.area));
                     }
-                    let junta = Mancha { area: a.area.unir(b.area), lisa: a.lisa && b.lisa, fina: false, bordas: 0 };
+                    let junta = Mancha { area: a.area.unir(b.area), lisa: a.lisa && b.lisa, fina: false, bordas: 0, canto: None };
                     manchas[i] = junta;
                     manchas.remove(j);
                     continue 'juntar;
@@ -860,6 +907,35 @@ pub fn entender(sonda: &RgbImage, ppp: f32, letras: &[Letra], ctx: &Contexto) ->
     });
     let tamanho = |a: &Area| a.largura() * a.altura();
     let vertical = |a: &Area| letras.iter().zip(ctx.fora).any(|(l, fora)| l.girada && !fora && a.contem(&l.area));
+    // Moldura aberta: o traço corre ao lado de um texto. Os eixos de um gráfico
+    // têm a mesma forma, mas o que está ao lado deles é desenho e rótulo.
+    let moldura = |m: &Mancha| {
+        let Some(lado) = m.canto else { return false };
+        let a = m.area;
+        let vizinho = |t: &&Trecho| {
+            let vao = if lado == Lado::Esquerda { t.area.x0 - a.x0 } else { a.x1 - t.area.x1 };
+            t.base > a.y0 && t.base < a.y1 + 2.0 && vao > 0.0 && vao < 30.0
+        };
+        let texto: Vec<&Trecho> = trechos.iter().filter(vizinho).collect();
+        let Some(area) = texto.iter().map(|t| t.area).reduce(Area::unir) else { return false };
+        let desenho = manchas.iter().any(|o| {
+            !std::ptr::eq(o, m) && !o.fina && o.area.largura().max(o.area.altura()) > 26.0 && area.toca(&o.area)
+                || !std::ptr::eq(o, m) && o.fina && o.canto.is_none() && area.toca(&o.area)
+        });
+        !desenho && texto.iter().filter(|t| t.corrido).count() >= 2 && area.altura() > a.altura() * 0.5 && em_frases(&texto)
+    };
+    // Caixas ligadas por traços, com o texto centralizado e a legenda embaixo:
+    // é um esquema, mesmo que as frases dele sejam longas.
+    let esquema = |a: &Area, dentro: &[&Trecho]| {
+        let com_legenda = trechos.iter().any(|t| {
+            let texto = texto_de(letras, &t.letras).to_lowercase();
+            let embaixo = t.area.y0 > a.y1 - 2.0 && t.area.y0 < a.y1 + 25.0 && t.area.x0 < a.x1 && t.area.x1 > a.x0;
+            embaixo && eh_legenda(&texto) && !texto.starts_with("tabela") && !texto.starts_with("quadro")
+        });
+        let meio = (a.x0 + a.x1) / 2.0;
+        let no_meio = |t: &&&Trecho| ((t.area.x0 + t.area.x1) / 2.0 - meio).abs() < 3.0 && t.area.largura() < a.largura() * 0.9;
+        com_legenda && dentro.iter().filter(no_meio).count() * 10 >= dentro.len() * 8
+    };
     for m in &manchas {
         let a = m.area;
         let dentro: Vec<&Trecho> = trechos.iter().filter(|t| a.contem(&t.area)).collect();
@@ -877,7 +953,7 @@ pub fn entender(sonda: &RgbImage, ppp: f32, letras: &[Letra], ctx: &Contexto) ->
         if m.bordas >= 2 && m.lisa && !vertical(&a) {
             enfeites.push(a);
         } else if a.largura() > largura * 0.85 && a.altura() > altura * 0.8 && !m.lisa && !m.fina {
-            return Err("a página é uma imagem".into());
+            return Err("página escaneada".into());
         } else if (a.altura() <= 3.0 && a.largura() >= 6.0) || (a.largura() <= 5.0 && a.altura() >= 20.0) {
             fios.push(a);
         } else if a.largura() < 30.0
@@ -887,7 +963,7 @@ pub fn entender(sonda: &RgbImage, ppp: f32, letras: &[Letra], ctx: &Contexto) ->
         {
             // Lateral da moldura de um quadro, às vezes com um ícone.
             enfeites.push(a);
-        } else if !tabela && (m.lisa || m.fina) && em_frases(&soltos) {
+        } else if !tabela && (m.lisa || m.fina) && em_frases(&soltos) && !esquema(&a, &soltos) {
             // Uma linha do texto principal pode encostar no topo do quadro.
             let mut a = a;
             let comum = mediana(soltos.iter().map(|t| t.tam).collect());
@@ -905,6 +981,8 @@ pub fn entender(sonda: &RgbImage, ppp: f32, letras: &[Letra], ctx: &Contexto) ->
             enfeites.push(a);
         } else if a.largura() < 1.6 && a.altura() < 1.6 {
             continue;
+        } else if moldura(m) {
+            enfeites.push(a);
         } else {
             figuras.push((a, Especie::Figura));
         }
@@ -1162,10 +1240,26 @@ pub fn entender(sonda: &RgbImage, ppp: f32, letras: &[Letra], ctx: &Contexto) ->
         .zip(ctx.fora)
         .any(|(l, fora)| l.girada && !fora && !imagens.iter().any(|a| a.contem(&l.area)));
     if perdida || esperado.values().any(|n| *n != 0) {
-        return Err("nem todo o texto encontrou lugar".into());
+        return Err("texto incompleto na conversão".into());
     }
+    // A conta acima aceita a linha em qualquer lugar. Se as vizinhas de cima e
+    // de baixo saíram como texto, o lugar dela não é na imagem.
+    let engolida = montador.trechos.iter().enumerate().any(|(k, t)| {
+        let vizinha = |sinal: f32| {
+            montador.trechos.iter().enumerate().any(|(j, u)| {
+                let passo = (u.base - t.base) * sinal;
+                !nas_figuras[j]
+                    && u.corrido
+                    && passo > t.tam * 0.9
+                    && passo < t.tam * 2.1
+                    && (u.area.x0 - t.area.x0).abs() < 1.5
+                    && (u.tam - t.tam).abs() < 0.3
+            })
+        };
+        nas_figuras[k] && vizinha(-1.0) && vizinha(1.0)
+    });
     let coluna = montador.trechos.iter().filter(|t| t.corrido).map(|t| t.area.largura()).fold(0.0, f32::max);
-    Ok(Entendida { blocos, enfeites, coluna, como_texto, fundo })
+    Ok(Entendida { blocos, enfeites, coluna, como_texto, fundo, engolida })
 }
 
 #[cfg(test)]

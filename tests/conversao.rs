@@ -588,3 +588,20 @@ fn pdf_corrompido_explica_o_que_fazer() {
     let erro = konverter::analise::analisar(&entrada).err().expect("devia falhar").to_string();
     assert!(erro.contains("corrompido") && !erro.contains("Error"), "{erro}");
 }
+
+#[test]
+fn livro_nao_deixa_molduras_partirem_as_frases() {
+    let dir = tempfile::tempdir().unwrap();
+    let (r, _, html) = livro("molduras.pdf", dir.path());
+    assert!(r.avisos.is_empty(), "{:?}", r.avisos);
+    // Moldura aberta, só com o traço de cima e o da esquerda.
+    assert!(html.contains("por meio de crédito, comercial e bens.</p>"), "{html}");
+    // Quadro alinhado só à direita.
+    assert!(html.contains("no caso Itamaraty, há regras de embalagem e de origem; normas de saúde."), "{html}");
+    // Os eixos de um gráfico têm a forma da moldura, e continuam com ele. O
+    // esquema de caixas também é imagem, apesar das frases.
+    assert_eq!(r.imagens, 2, "{html}");
+    for dentro in ["Quantidade", "MERCADO COMUM", "Tarifa externa"] {
+        assert!(!html.contains(dentro), "\"{dentro}\" devia estar só na imagem");
+    }
+}

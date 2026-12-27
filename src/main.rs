@@ -81,7 +81,7 @@ fn main() -> Result<()> {
     }
     for a in &r.avisos {
         if !a.inteira {
-            println!("Vale olhar, página {}: {}", a.pagina, a.motivo);
+            println!("Revisar, página {}: {}", a.pagina, a.motivo);
             continue;
         }
         let como = if a.inteira { "saiu inteira, como imagem: " } else { "" };

@@ -133,7 +133,7 @@ fn gravar_lote(
     paginas.dedup();
     avisos.extend(paginas.into_iter().map(|pagina| Aviso {
         pagina,
-        motivo: "muito densa, perdeu um pouco de nitidez".into(),
+        motivo: "nitidez reduzida".into(),
         inteira: false,
     }));
     Ok(())
@@ -149,9 +149,9 @@ pub(crate) fn com_documento<T>(entrada: &Path, f: impl FnOnce(&PdfDocument) -> R
     let doc = pdfium.load_pdf_from_file(entrada, None).map_err(|e| {
         // O nome do erro muda conforme a causa; só a senha interessa a quem usa.
         if format!("{e:?}").contains("Password") {
-            anyhow!("este PDF tem senha; salve uma cópia sem senha e tente de novo")
+            anyhow!("PDF protegido por senha; salve uma cópia sem senha")
         } else {
-            anyhow!("não foi possível ler este PDF: ele está corrompido ou incompleto; tente baixá-lo de novo")
+            anyhow!("PDF corrompido ou incompleto; baixe o arquivo novamente")
         }
     })?;
     f(&doc)
@@ -194,7 +194,7 @@ fn renderizar_documento(
     let mut pendentes = Vec::new();
     let total = doc.pages().len() as usize;
     for (i, pagina) in doc.pages().iter().enumerate() {
-        andamento("Lendo as páginas", i + 1, total);
+        andamento("Lendo", i + 1, total);
         let falha = |e| anyhow!("falha ao desenhar a página {} do PDF: {e:?}", i + 1);
         let (pl, pa) = (pagina.width().value, pagina.height().value);
         match modo {
@@ -212,7 +212,7 @@ fn renderizar_documento(
                 let sonda = desenhar(&pagina, ppp).map_err(falha)?;
                 let colunas = !pagina_inteira && tela::duas_colunas(&sonda);
                 if colunas {
-                    avisos.push(Aviso { pagina: i + 1, motivo: "texto em duas colunas".into(), inteira: true });
+                    avisos.push(Aviso { pagina: i + 1, motivo: "duas colunas".into(), inteira: true });
                 }
                 let textos = trechos(&pagina);
                 let planejar = |inteira| tela::planejar(&sonda, &textos, largura, altura, inteira);

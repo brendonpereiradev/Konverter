@@ -12,7 +12,7 @@ export const rodape = el(
   "footer",
   { class: "rodape" },
   novidade,
-  botao("Relatar um problema", "discreto", () => relatarAtual()),
+  botao("Suporte", "discreto", () => relatarAtual()),
   versao,
 );
 
@@ -21,17 +21,17 @@ let pronta: string | null = null;
 let procurando = false;
 let ocupado = { convertendo: false, comLivros: false };
 
-const situacao = (texto = "") => (versao.textContent = `Versão ${numero}${texto && `, ${texto}`}`);
+const situacao = (texto = "") => (versao.textContent = `Versão ${numero}${texto && ` (${texto})`}`);
 
 async function procurar() {
   if (procurando) return;
   procurando = true;
-  situacao("procurando atualização");
+  situacao("verificando");
   try {
     pronta = await nucleo.procurarAtualizacao();
-    situacao(pronta ? "" : "em dia");
+    situacao();
   } catch {
-    situacao("não deu para procurar atualização");
+    situacao("falha ao verificar");
   }
   procurando = false;
   desenharNovidade();
@@ -45,7 +45,7 @@ export function avisarRodape(estado: typeof ocupado) {
 
 function desenharNovidade() {
   if (!pronta) return novidade.replaceChildren();
-  const agora = botao("Atualizar agora", "secundario", async () => {
+  const agora = botao("Atualizar", "secundario", async () => {
     agora.disabled = true;
     try {
       await nucleo.atualizar();
@@ -54,9 +54,9 @@ function desenharNovidade() {
     }
   });
   novidade.replaceChildren(
-    el("p", {}, `A versão ${pronta} já foi baixada e entra quando você fechar o Konverter.`),
+    el("p", {}, `Versão ${pronta} disponível. Instala ao fechar.`),
     ...(ocupado.convertendo ? [] : [agora]),
-    ...(ocupado.comLivros && !ocupado.convertendo ? [el("p", { class: "dica" }, "Atualizar agora esvazia a lista de livros.")] : []),
+    ...(ocupado.comLivros && !ocupado.convertendo ? [el("p", { class: "dica" }, "Atualizar limpa a lista.")] : []),
   );
 }
 

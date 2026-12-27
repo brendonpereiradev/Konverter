@@ -59,7 +59,7 @@ pub fn analisar(caminho: &Path) -> Result<Analise> {
         });
     }
     if !caminho.is_dir() && !entrada::suportado(caminho) {
-        bail!("este formato não é suportado; use PDF, CBZ, CBR, CB7, ZIP ou uma pasta de imagens");
+        bail!("formato não suportado; use PDF, CBZ, CBR, CB7, ZIP ou uma pasta de imagens");
     }
     let (mut paginas, mut tipo) = (0, Tipo::Manga);
     if let Ok(mut z) = File::open(caminho).map_err(Into::into).and_then(zip::ZipArchive::new) {

@@ -6,6 +6,7 @@ import { botao, el } from "./elementos";
 import * as nucleo from "./nucleo";
 import type { Andamento, Aviso, Feito, Tipo } from "./nucleo";
 import { relatar } from "./relato";
+import { aplicarTema } from "./tema";
 import { avisarRodape, iniciarRodape, rodape } from "./rodape";
 
 type Estado = "lendo" | "novo" | "fila" | "convertendo" | "pronto" | "erro";
@@ -35,11 +36,11 @@ interface Livro {
 }
 
 const TIPOS: Record<Tipo, [string, string]> = {
-  livro: ["Livro com letra ajustável", "O texto vira texto de verdade, com dicionário e índice. Diagramas e tabelas vão como imagem."],
-  estudo: ["Páginas como no PDF", "Para PDF escaneado, ou quando o visual importa mais que mudar o tamanho da letra."],
-  manga: ["Mangá", "Lê da direita para a esquerda."],
-  hq: ["HQ", "Lê da esquerda para a direita."],
-  webtoon: ["Webtoon", "Tira vertical, cortada entre os quadros."],
+  livro: ["Texto", "Permite mudar o tamanho da letra, usar o dicionário e navegar pelo índice. O layout muda. Para livros e apostilas."],
+  estudo: ["Imagem", "Mantém o layout do PDF. A letra não muda de tamanho. Para PDFs escaneados."],
+  manga: ["Mangá", "Leitura da direita para a esquerda."],
+  hq: ["HQ", "Leitura da esquerda para a direita."],
+  webtoon: ["Webtoon", "Tira vertical, dividida entre os quadros."],
 };
 
 const APARELHOS: [string, string][] = [
@@ -62,8 +63,10 @@ let letra = Number(localStorage.getItem("letra")) || 14;
 const ajuste = {
   aparelho: localStorage.getItem("aparelho") ?? "basic",
   loja: localStorage.getItem("loja") ?? "com.br",
+  tema: localStorage.getItem("tema") ?? "sistema",
 };
 
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 // -------------------------------------------------------------------- ações
@@ -107,7 +110,7 @@ async function adicionar(caminhos: string[]) {
 }
 
 async function escolherArquivos() {
-  const r = await open({ multiple: true, filters: [{ name: "Livros e quadrinhos", extensions: EXTENSOES }] });
+  const r = await open({ multiple: true, filters: [{ name: "Arquivos", extensions: EXTENSOES }] });
   if (r) await adicionar(r);
 }
 
@@ -138,7 +141,7 @@ async function andarFila() {
 
 async function converter(livro: Livro) {
   livro.estado = "convertendo";
-  livro.andamento = { etapa: "Abrindo o arquivo", feito: 0, total: 0 };
+  livro.andamento = { etapa: "Abrindo", feito: 0, total: 0 };
   mudou(livro);
   const inteiras = new Set(livro.inteiras);
   try {
@@ -167,7 +170,7 @@ async function converter(livro: Livro) {
   } catch (e) {
     const f = nucleo.falha(e);
     livro.estado = f.cancelada ? (livro.versao ? "pronto" : "novo") : "erro";
-    livro.erro = f.mensagem;
+    livro.erro = f.semTexto ? "PDF sem texto utilizável. Use o formato Imagem." : f.mensagem;
     livro.semTexto = f.semTexto;
   }
   if (livros.includes(livro)) mudou(livro);
@@ -203,7 +206,7 @@ async function enviar(livro: Livro) {
 async function salvar(livro: Livro) {
   const destino = await save({
     defaultPath: `${livro.titulo.replace(/[<>:"/\\|?*]+/g, " ").trim() || "Livro"}.mobi`,
-    filters: [{ name: "Kindle, por cabo", extensions: ["mobi"] }, { name: "EPUB", extensions: ["epub"] }],
+    filters: [{ name: "Kindle", extensions: ["mobi"] }, { name: "EPUB", extensions: ["epub"] }],
   });
   if (!destino) return;
   try {
@@ -223,13 +226,14 @@ const lista = el("ul", { class: "lista" });
 const todos = el("div", { class: "todos" });
 const painel = el("main", { class: "painel" });
 
-function seletor(nome: "aparelho" | "loja", rotulo: string, opcoes: [string, string][]) {
+function seletor(nome: keyof typeof ajuste, rotulo: string, opcoes: [string, string][]) {
   const s = el(
     "select",
     {
       onchange: () => {
         ajuste[nome] = s.value;
         localStorage.setItem(nome, s.value);
+        if (nome === "tema") void aplicarTema(s.value);
       },
     },
     ...opcoes.map(([v, t]) => el("option", { value: v, selected: v === ajuste[nome] }, t)),
@@ -243,15 +247,16 @@ const lateral = el(
   el(
     "div",
     { class: "entrada" },
-    botao("Adicionar arquivos", "secundario", escolherArquivos),
-    botao("Adicionar pasta", "discreto", escolherPasta),
+    botao("Arquivos", "secundario", escolherArquivos, { title: "Adicionar arquivos" }),
+    botao("Pasta", "secundario", escolherPasta, { title: "Adicionar pasta de imagens" }),
   ),
   el("div", { class: "fila" }, todos, lista),
   el(
     "div",
     { class: "ajustes" },
     seletor("aparelho", "Kindle", APARELHOS),
-    seletor("loja", "Conta da Amazon", [["com.br", "amazon.com.br"], ["com", "amazon.com"]]),
+    seletor("loja", "Amazon", [["com.br", "Brasil"], ["com", "EUA"]]),
+    seletor("tema", "Tema", [["sistema", "Sistema"], ["claro", "Claro"], ["escuro", "Escuro"]]),
   ),
   el("div", { class: "pe" }),
 );
@@ -264,13 +269,13 @@ function vazio() {
     el(
       "div",
       {},
-      el("h1", {}, "Solte aqui o que você quer ler no Kindle"),
-      el("p", {}, "Apostilas e livros em PDF, mangás, HQs e webtoons. Também servem CBZ, CBR, CB7, ZIP e pastas de imagens."),
+      el("h1", {}, "Arraste os arquivos para cá"),
+      el("p", {}, "PDF, CBZ, CBR, CB7, ZIP ou pasta de imagens."),
       el(
         "div",
         { class: "botoes" },
-        botao("Escolher arquivos", "principal", escolherArquivos),
-        botao("Escolher pasta de imagens", "discreto", escolherPasta),
+        botao("Arquivos", "principal", escolherArquivos),
+        botao("Pasta", "secundario", escolherPasta),
       ),
     ),
     rodape,
@@ -280,26 +285,26 @@ function vazio() {
 function situacao(l: Livro): string {
   switch (l.estado) {
     case "lendo":
-      return "Lendo o arquivo";
+      return "Lendo";
     case "novo":
-      return l.paginas ? plural(l.paginas, "página", "páginas") : "Pronto para converter";
+      return l.paginas ? plural(l.paginas, "página", "páginas") : "Novo";
     case "fila":
-      return "Na fila";
+      return "Fila";
     case "convertendo":
       return porcentagem(l);
     case "erro":
-      return "Não converteu";
+      return "Erro";
     case "pronto": {
-      if (l.enviado) return "Separado para envio";
+      if (l.enviado) return "Exportado";
       const n = duvidas(l).length;
-      return n ? `Vale olhar ${plural(n, "página", "páginas")}` : "Pronto para enviar";
+      return n ? `Revisar (${n})` : "Pronto";
     }
   }
 }
 
 function porcentagem(l: Livro) {
   const a = l.andamento;
-  return a?.total ? `Convertendo, ${Math.round((a.feito / a.total) * 100)}%` : (a?.etapa ?? "Convertendo");
+  return a?.total ? `Convertendo ${Math.round((a.feito / a.total) * 100)}%` : (a?.etapa ?? "Convertendo");
 }
 
 const duvidas = (l: Livro): Aviso[] => (l.feito?.avisos ?? []).filter((a) => !l.aplicadas.has(a.pagina));
@@ -309,7 +314,7 @@ function desenharLista() {
   const novos = livros.filter((l) => l.estado === "novo");
   todos.replaceChildren(
     ...(novos.length > 1
-      ? [botao(`Converter os ${novos.length} livros`, "secundario", () => novos.forEach(pedirConversao))]
+      ? [botao(`Converter (${novos.length})`, "secundario", () => novos.forEach(pedirConversao), { title: "Converter todos os arquivos novos" })]
       : []),
   );
   lista.replaceChildren(
@@ -331,7 +336,7 @@ function desenharLista() {
           el("strong", {}, l.titulo || l.arquivo),
           el("span", { class: `situacao ${l.estado}`, "data-id": l.id }, situacao(l)),
         ),
-        botao("×", "tirar", () => remover(l), { "aria-label": `Tirar ${l.titulo} da lista`, title: "Tirar da lista" }),
+        botao("×", "tirar", () => remover(l), { "aria-label": `Remover ${l.titulo}`, title: "Remover" }),
       ),
     ),
   );
@@ -348,7 +353,7 @@ function mostrarAndamento(l: Livro) {
     barra.max = a.total;
     barra.value = a.feito;
   } else barra?.removeAttribute("value");
-  if (texto) texto.textContent = a.total ? `${a.etapa}: ${a.feito} de ${a.total}` : a.etapa;
+  if (texto) texto.textContent = a.total ? `${a.etapa} ${a.feito} de ${a.total}` : a.etapa;
 }
 
 function campo(l: Livro, nome: "titulo" | "autor", rotulo: string, dica = "") {
@@ -369,14 +374,14 @@ const avisoDeErro = (l: Livro) =>
     "div",
     { class: "falha" },
     el("p", { class: "erro", role: "alert" }, l.erro ?? ""),
-    botao("Relatar este problema", "discreto", () => void relatar(l.caminho)),
+    botao("Suporte", "discreto", () => void relatar(l.caminho)),
   );
 
 function formulario(l: Livro) {
   const tipos: Tipo[] = l.pdf ? ["livro", "estudo", "manga", "hq", "webtoon"] : ["manga", "hq", "webtoon"];
   const dica =
-    l.pdf && !l.temTexto
-      ? "Este PDF não tem texto que dê para usar; parece escaneado. Por isso sugerimos manter as páginas como no PDF."
+    l.pdf && l.paginas && !l.temTexto
+      ? "PDF sem texto utilizável, provavelmente escaneado. Use o formato Imagem."
       : "";
   return el(
     "form",
@@ -390,7 +395,7 @@ function formulario(l: Livro) {
     el("h1", {}, l.arquivo),
     l.estado === "erro" && avisoDeErro(l),
     l.semTexto &&
-      botao("Converter mantendo as páginas do PDF", "secundario", () => {
+      botao("Converter como Imagem", "secundario", () => {
         l.tipo = "estudo";
         pedirConversao(l);
       }),
@@ -398,7 +403,7 @@ function formulario(l: Livro) {
     el(
       "fieldset",
       {},
-      el("legend", {}, "Como converter"),
+      el("legend", {}, "Formato"),
       dica && el("p", { class: "dica" }, dica),
       ...tipos.map((t) =>
         el(
@@ -420,7 +425,7 @@ function espera(l: Livro) {
     { class: "espera" },
     el("h1", {}, l.titulo || l.arquivo),
     !parado && el("progress", { "aria-label": "Andamento da conversão" }),
-    el("p", { class: "etapa", "aria-live": "off" }, l.estado === "lendo" ? "Lendo o arquivo" : parado ? "Na fila: começa quando o livro anterior terminar." : "Abrindo o arquivo"),
+    el("p", { class: "etapa", "aria-live": "off" }, l.estado === "lendo" ? "Lendo" : parado ? "Fila" : "Abrindo"),
     l.estado !== "lendo" && el("div", { class: "botoes" }, botao("Cancelar", "secundario", () => cancelar(l))),
   );
 }
@@ -433,11 +438,10 @@ function recado(l: Livro): Node {
     return el(
       "p",
       { class: "aviso", role: "status" },
-      "Abrimos a página da Amazon e a pasta com o arquivo ",
+      "Arraste ",
       el("strong", {}, l.enviado.nome),
-      ". Arraste o arquivo para a página e confirme o envio. Ele fica guardado em ",
+      " para a página da Amazon e confirme o envio. Pasta: ",
       l.enviado.pasta,
-      ".",
     );
   return document.createDocumentFragment();
 }
@@ -455,11 +459,16 @@ function revisao(l: Livro) {
   const folha = el("img", { alt: "" });
   const visor = el("iframe", { title: "Como fica no Kindle" });
   const numero = el("input", { type: "number", min: 1, max: f.paginas, "aria-label": "Página do PDF" });
-  const trocar = botao("", "secundario", () => {
-    if (!l.inteiras.delete(l.pagina)) l.inteiras.add(l.pagina);
+  const formato = (comoImagem: boolean) => {
+    if (l.inteiras.has(l.pagina) === comoImagem) return;
+    if (comoImagem) l.inteiras.add(l.pagina);
+    else l.inteiras.delete(l.pagina);
     nucleo.anotar("trocou", { id: l.id, pagina: l.pagina, inteira: l.inteiras.has(l.pagina) });
     atualizar();
-  });
+  };
+  const emTexto = botao("Texto", "", () => formato(false));
+  const emImagem = botao("Imagem", "", () => formato(true));
+  const trocar = el("span", { class: "par", role: "group", "aria-label": "Formato da página", title: "Formato desta página" }, emTexto, emImagem);
   const acoes = el("div", { class: "botoes" });
   const notas = el("ol", { class: "notas" });
 
@@ -471,26 +480,27 @@ function revisao(l: Livro) {
   const atualizar = () => {
     numero.value = String(l.pagina);
     const inteira = l.inteiras.has(l.pagina);
-    trocar.textContent = inteira ? "Voltar ao texto" : "Usar página como imagem";
+    emTexto.setAttribute("aria-pressed", String(!inteira));
+    emImagem.setAttribute("aria-pressed", String(inteira));
     acoes.replaceChildren(
       ...(pendente()
         ? [
-            botao(`Refazer com ${plural(l.inteiras.symmetricDifference(l.aplicadas).size, "troca", "trocas")}`, "principal", () => pedirConversao(l)),
-            botao("Desfazer trocas", "discreto", () => {
+            botao(`Refazer (${l.inteiras.symmetricDifference(l.aplicadas).size})`, "principal", () => pedirConversao(l)),
+            botao("Desfazer", "discreto", () => {
               l.inteiras = new Set(l.aplicadas);
               atualizar();
             }),
           ]
         : [
-            botao("Enviar para o Kindle", "principal", () => enviar(l)),
-            botao("Salvar para copiar por cabo", "discreto", () => salvar(l)),
+            botao("Enviar", "principal", () => enviar(l), { title: "Enviar pelo Send to Kindle" }),
+            botao("Salvar", "secundario", () => salvar(l), { title: "Salvar o arquivo para copiar por cabo" }),
           ]),
     );
     const linhas = [
       ...duvidas(l),
       ...[...new Set([...l.inteiras, ...l.aplicadas])].map((pagina) => ({
         pagina,
-        motivo: !l.inteiras.has(pagina) ? "volta a ser texto" : l.aplicadas.has(pagina) ? "trocada pela imagem" : "será trocada pela imagem",
+        motivo: !l.inteiras.has(pagina) ? "Texto (pendente)" : l.aplicadas.has(pagina) ? "Imagem" : "Imagem (pendente)",
         inteira: false,
       })),
     ].sort((a, b) => a.pagina - b.pagina);
@@ -507,7 +517,7 @@ function revisao(l: Livro) {
               ir(a.pagina);
             } },
             el("mark", {}, String(a.pagina)),
-            el("span", {}, a.inteira ? `foi inteira, como imagem: ${a.motivo}` : a.motivo),
+            el("span", {}, maiuscula(a.inteira ? `Imagem: ${a.motivo}` : a.motivo)),
           ),
         ),
       ),
@@ -531,10 +541,10 @@ function revisao(l: Livro) {
 
   const resumo =
     l.tipo === "livro"
-      ? `${plural(f.paginas, "página", "páginas")}, com ${plural(f.imagens, "imagem", "imagens")}. As letras e as imagens foram conferidas no arquivo pronto.`
+      ? `${plural(f.paginas, "página", "páginas")}, ${plural(f.imagens, "imagem", "imagens")}`
       : f.telas
-        ? `${plural(f.paginas, "página", "páginas")} em ${plural(f.telas, "tela", "telas")}. Todo o conteúdo foi conferido no arquivo pronto.`
-        : `${plural(f.paginas, "página", "páginas")}.`;
+        ? `${plural(f.paginas, "página", "páginas")}, ${plural(f.telas, "tela", "telas")}`
+        : plural(f.paginas, "página", "páginas");
 
   return el(
     "div",
@@ -571,7 +581,7 @@ function revisao(l: Livro) {
                 botao("A", "passo menor", () => mudarLetra(-2), { "aria-label": "Diminuir a letra" }),
                 botao("A", "passo maior", () => mudarLetra(2), { "aria-label": "Aumentar a letra" }),
               )
-            : "Role para ver as telas",
+            : "Prévia",
           troca && trocar,
         ),
       ),
@@ -579,15 +589,15 @@ function revisao(l: Livro) {
         el(
           "section",
           { class: "conferir" },
-          el("h2", {}, duvidas(l).length ? "Vale olhar" : "Nada a corrigir"),
+          el("h2", {}, "Revisão"),
           el(
             "p",
             {},
             duvidas(l).length
-              ? troca
-                ? "O trecho está em amarelo. Compare com o PDF e, se ficou estranho, use a página como imagem."
-                : "Estas páginas estão completas, mas saíram de um jeito diferente das outras."
-              : "Nenhuma página chamou atenção. Se quiser, folheie o livro antes de enviar.",
+              ? troca && duvidas(l).some((a) => !a.inteira)
+                ? "Compare o trecho em amarelo com o PDF. Se houver erro, mude a página para Imagem."
+                : "Páginas completas, com layout diferente das demais."
+              : "Nenhum erro encontrado.",
           ),
           notas,
         ),
@@ -644,5 +654,6 @@ window.addEventListener("unhandledrejection", (e) =>
   nucleo.anotar("defeito", { mensagem: nucleo.falha(e.reason).mensagem, pilha: String(e.reason?.stack ?? "") }),
 );
 
+void aplicarTema(ajuste.tema);
 desenhar();
 void iniciarRodape(() => void relatar(atual()?.caminho));

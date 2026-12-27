@@ -4,7 +4,7 @@ Converte mangás, HQs, webtoons e PDFs para o Kindle sem perder conteúdo.
 
 ## Instalar
 
-Baixe o [instalador para Windows](https://github.com/brendonpereiradev/konverter/releases/latest/download/Instalar-Konverter.exe) e abra. O Windows pode avisar que o editor é desconhecido, porque o programa não tem assinatura paga: clique em "Mais informações" e "Executar assim mesmo". Depois disso, o Konverter se atualiza sozinho.
+Baixe o [instalador para Windows](https://github.com/brendonpereiradev/konverter/releases/latest/download/Konverter-Setup.exe) e abra. O Windows pode avisar que o editor é desconhecido, porque o programa não tem assinatura paga: clique em "Mais informações" e "Executar assim mesmo". Depois disso, o Konverter se atualiza sozinho.
 
 ## Aplicativo
 
@@ -17,20 +17,20 @@ cd app; npm install; npx tauri build
 O instalador sai em `target/release/bundle/nsis/`. Para desenvolver: `npx tauri dev`.
 
 - **O envio usa o site do Send to Kindle**, que aceita EPUB de até 200 MB e não aceita MOBI. O app grava o EPUB em `Documentos\Konverter`, abre a pasta e a página da Amazon; quem arrasta e confirma é a pessoa. Não há API pública para enviar direto.
-- **"Salvar para copiar por cabo"** gera o `.mobi`.
+- **"Salvar"** gera o `.mobi`.
 - **Cada conversão roda em outro processo** (o próprio executável, `operario.rs`). Um PDF defeituoso não derruba a janela, e cancelar é imediato.
-- **Revisão:** o app lista as páginas que vale olhar, destaca o trecho e permite trocar a página pela imagem original.
+- **Revisão:** o app lista as páginas com possível erro, destaca o trecho e permite trocar a página pela imagem original.
 - `KONVERTER_TESTE=pasta` faz o envio gravar nessa pasta, sem abrir janelas.
 
 ### Relatório de problemas
 
-"Relatar um problema" grava um ZIP em `Documentos\Konverter`, que a pessoa envia por conta própria. Ele traz `relatorio.txt` (a descrição, o que foi feito com o livro escolhido e todo o fluxo), os registros das últimas 40 aberturas e, se a pessoa deixar marcado, o arquivo original. O nome da conta do Windows é trocado por `~`.
+"Suporte" grava um ZIP em `Documentos\Konverter`, que a pessoa envia por conta própria. Ele traz `relatorio.txt` (a descrição, o que foi feito com o livro escolhido e todo o fluxo), os registros das últimas 40 aberturas e, se a pessoa deixar marcado, o arquivo original. O nome da conta do Windows é trocado por `~`.
 
 Para investigar: abra `relatorio.txt`, veja a versão e refaça a conversão do `original/` com o tipo, o aparelho e as páginas `inteiras` da linha `converter`. Em `falhou`, `codigo` é como o operário terminou, e `queixas`, o que ele escreveu antes de cair. O código fica em `registro.rs`.
 
 ### Atualização
 
-O app instalado procura uma versão nova nos Releases do GitHub ao abrir e a cada seis horas. Ele baixa em segundo plano e instala ao fechar, ou na hora, em "Atualizar agora". Só aceita instalador assinado com a chave do projeto e com o número de versão assinado junto. Uma cópia avulsa do executável não se atualiza.
+O app instalado procura uma versão nova nos Releases do GitHub ao abrir e a cada seis horas. Ele baixa em segundo plano e instala ao fechar, ou na hora, em "Atualizar". Só aceita instalador assinado com a chave do projeto e com o número de versão assinado junto. Uma cópia avulsa do executável não se atualiza.
 
 Para publicar uma versão:
 
@@ -72,6 +72,8 @@ cargo run --release -- "apostila.pdf" --tipo livro --aparelho basic
 O código fica em `src/livro/`: `letras.rs` lê as letras, `pagina.rs` entende cada página, `mod.rs` junta o livro e `epub.rs` escreve o HTML.
 
 - **Tinta que não é letra vira imagem**, com os rótulos que estão dentro ou colados nela. Na dúvida entre texto e imagem, vale a imagem.
+- **Moldura não é desenho.** Um traço que corre ao lado de um parágrafo fica de fora; os eixos de um gráfico, que têm a mesma forma, continuam com ele. Caixas com texto centralizado e legenda embaixo são um esquema, e vão como imagem.
+- **Linha de parágrafo dentro de uma imagem vira aviso**, porque a contagem de letras não percebe que ela saiu do lugar.
 - **Um texto só conta como parte da imagem se couber inteiro no recorte.** Pela metade, ele seria cortado sem ninguém perceber.
 - **Texto embaralhado é recusado.** Alguns PDFs mostram uma letra e gravam outra; a proporção de vogais denuncia, e a página vai como imagem. Se for quase tudo, o tipo indicado é `estudo`.
 - **Dúvidas viram avisos**, sem mudar o livro: frases que parecem interrompidas e palavras coladas.

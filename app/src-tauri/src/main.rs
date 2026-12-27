@@ -49,7 +49,7 @@ impl Estante {
         self.pasta.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
     fn pronto(&self, id: &str) -> Result<Arc<TempDir>, Falha> {
-        self.livros().get(id).and_then(|l| l.pronto.clone()).ok_or_else(|| "converta o livro primeiro".into())
+        self.livros().get(id).and_then(|l| l.pronto.clone()).ok_or_else(|| "converta o arquivo antes".into())
     }
 }
 
@@ -120,7 +120,7 @@ fn chamar(args: &[&std::ffi::OsStr], temporarios: &Path) -> Result<Recado, Falha
     let (mensagem, sem_texto) = match fim {
         Some(Recado::Falha { mensagem, sem_texto }) => (mensagem, sem_texto),
         Some(r) => return Ok(r),
-        None => ("a leitura parou de repente; o arquivo pode estar corrompido".into(), false),
+        None => ("leitura interrompida; o arquivo pode estar corrompido".into(), false),
     };
     let tarefa: Vec<_> = args.iter().map(|a| a.to_string_lossy()).collect();
     registro::anotar("falhou", json!({ "tarefa": tarefa, "mensagem": mensagem, "operario": operario }));
@@ -221,7 +221,7 @@ fn conversao(
             Err(Queda(Falha { mensagem, sem_texto, cancelada: false }, operario))
         }
         _ => {
-            let f = "a conversão parou de repente; o arquivo pode estar corrompido ou faltou memória".into();
+            let f = "conversão interrompida; arquivo corrompido ou memória insuficiente".into();
             Err(Queda(f, operario))
         }
     }
@@ -281,7 +281,7 @@ fn enviar(id: String, titulo: String, loja: String, app: AppHandle, estante: Sta
     let pronto = estante.pronto(&id)?;
     let origem = pronto.path().join("livro.epub");
     if fs::metadata(&origem)?.len() > LIMITE_DO_ENVIO {
-        return Err("o livro passa de 200 MB, o limite do Send to Kindle; use a cópia por cabo".into());
+        return Err("arquivo acima de 200 MB, limite do Send to Kindle; use Salvar e copie por cabo".into());
     }
     let endereco = match loja.as_str() {
         "com" => "https://www.amazon.com/sendtokindle",

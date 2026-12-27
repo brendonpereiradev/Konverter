@@ -248,7 +248,7 @@ fn ler(doc: &PdfDocument, p: &Pedido) -> Result<Lido> {
         let (l, a) = (p.width().value, p.height().value);
         let ppp = (1500.0 / l.max(a)).max(1.5).min(4000.0 / l.max(a));
         let sonda = pdf::desenhar(&p, ppp).map_err(falha)?;
-        andamento("Lendo as páginas", i + 1, total);
+        andamento("Lendo", i + 1, total);
         let dados = &paginas[i];
         let ctx = Contexto { corpo, fora: &dados.fora, simbolos: &numeros_simbolos };
         let toda = Area { x0: 0.0, y0: 0.0, x1: l, y1: a };
@@ -268,6 +268,10 @@ fn ler(doc: &PdfDocument, p: &Pedido) -> Result<Lido> {
                 Ok(e) => {
                     for f in &e.enfeites {
                         lido.mapa += &format!("{} enfeite {} {} {} {}\n", i + 1, f.x0, f.y0, f.x1, f.y1);
+                    }
+                    if e.engolida {
+                        let motivo = "linha de texto em imagem".into();
+                        lido.avisos.push(Aviso { pagina: i + 1, motivo, inteira: false });
                     }
                     (e.blocos, e.coluna, e.como_texto, e.fundo)
                 }
@@ -602,7 +606,7 @@ fn duvidas(pecas: &mut [Peca], onde: &[usize]) -> Vec<Aviso> {
             if let Some((antes, longo)) = aberto.take()
                 && (longo || minuscula)
             {
-                achadas.push((antes, "uma frase parece interrompida"));
+                achadas.push((antes, "frase interrompida"));
             }
             let fim = texto.chars().last().unwrap_or('.');
             if fim.is_alphabetic() || matches!(fim, ',' | '-' | '(') {
@@ -611,7 +615,7 @@ fn duvidas(pecas: &mut [Peca], onde: &[usize]) -> Vec<Aviso> {
             }
         }
         if let Some((antes, true)) = aberto {
-            achadas.push((antes, "uma frase parece interrompida"));
+            achadas.push((antes, "frase interrompida"));
         }
         for (k, motivo) in achadas {
             if let Peca::Texto(p, _) = &mut pecas[k] {
@@ -787,7 +791,7 @@ pub(crate) fn gerar(p: &Pedido, parciais: &[(Formato, PathBuf)], cinza: bool) ->
     );
     let mut lido = pdf::com_documento(p.entrada, |doc| ler(doc, p))?;
     marcar_titulos(&mut lido.pecas, lido.corpo);
-    (p.andamento)("Montando o livro", 0, 0);
+    (p.andamento)("Montando", 0, 0);
     lido.pecas.iter_mut().for_each(|p| emendar_quadros(p, false));
     let (mut pecas, onde) = emendar(std::mem::take(&mut lido.pecas));
     acertar_palavras(&mut pecas);
@@ -872,7 +876,7 @@ pub(crate) fn gerar(p: &Pedido, parciais: &[(Formato, PathBuf)], cinza: bool) ->
             false,
         )
         .map_err(|e| anyhow!("falha ao gerar o arquivo do Kindle: {e}"))?;
-        (p.andamento)("Conferindo o livro pronto", 0, 0);
+        (p.andamento)("Conferindo", 0, 0);
         arquivo::conferir_livro(parcial, &textos, &gravadas)?;
     }
     Ok(Resultado {
