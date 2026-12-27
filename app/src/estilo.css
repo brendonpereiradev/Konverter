@@ -1,0 +1,169 @@
+/* Papel eletrônico, caneta azul e marca-texto: o material de quem estuda. */
+:root {
+  --eletronico: #e1e5e1;
+  --folha: #fbfcfa;
+  --tinta: #20272b;
+  --lapis: #535e63;
+  --traco: #c3cac5;
+  --caneta: #1d4aa8;
+  --caneta-forte: #143a89;
+  --marca: #ffdf3d;
+  --corretivo: #a8231c;
+  font: 16px/1.5 "Atkinson Hyperlegible Next Variable", "Segoe UI", sans-serif;
+  color: var(--tinta);
+  background: var(--eletronico);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; user-select: none; overflow: hidden; }
+#app { height: 100vh; display: grid; grid-template: minmax(0, 1fr) / 272px minmax(0, 1fr); }
+#app:has(> .vazio) { grid-template-columns: 1fr; }
+#app.recebendo::after {
+  content: "Solte para adicionar";
+  position: fixed; inset: 14px; display: grid; place-items: center;
+  font-size: 1.6rem; font-weight: 650; color: var(--caneta);
+  border: 3px dashed var(--caneta); border-radius: 18px; background: rgb(225 229 225 / 0.92);
+}
+
+h1 { font-size: 1.35rem; line-height: 1.25; font-weight: 680; letter-spacing: -0.01em; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+h2 { font-size: 1rem; font-weight: 680; margin: 0; }
+p { margin: 0; max-width: 68ch; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; border-radius: 8px; }
+:focus-visible { outline: 3px solid var(--caneta); outline-offset: 2px; }
+.principal { background: var(--caneta); color: #fff; font-weight: 650; padding: 0.6rem 1.15rem; }
+.principal:hover { background: var(--caneta-forte); }
+.secundario { background: var(--folha); box-shadow: inset 0 0 0 1.5px var(--tinta); padding: 0.5rem 0.95rem; }
+.secundario:hover { background: #fff; box-shadow: inset 0 0 0 2px var(--tinta); }
+.discreto { color: var(--caneta); padding: 0.5rem 0.6rem; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.discreto:hover { text-decoration-thickness: 2px; }
+.botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+.erro { color: var(--corretivo); font-weight: 600; user-select: text; }
+.dica { color: var(--lapis); }
+
+/* Tela inicial */
+.vazio { position: relative; display: flex; align-items: center; justify-content: center; gap: 4.5rem; padding: 3rem; }
+.vazio > .aparelho + div { max-width: 27rem; display: grid; gap: 1rem; }
+.vazio h1 { font-size: 2.35rem; line-height: 1.12; letter-spacing: -0.02em; }
+.vazio p { color: var(--lapis); }
+.vazio .botoes { margin-top: 0.5rem; }
+
+.aparelho { background: var(--tinta); border-radius: 20px; padding: 20px 20px 46px; }
+.parado { width: 250px; flex: none; }
+.visor { background: var(--folha); border-radius: 4px; aspect-ratio: 1072 / 1448; padding: 34px 26px; display: grid; align-content: space-evenly; }
+.visor i { height: 9px; border-radius: 5px; background: #a9b1ac; }
+.visor i:nth-child(2) { width: 84%; }
+.visor i:nth-child(5) { width: 58%; }
+.visor .marcado { background: var(--caneta); box-shadow: 0 0 0 9px var(--marca); border-radius: 2px; }
+
+/* Lista de livros */
+.lateral { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; border-right: 1px solid var(--traco); }
+.entrada { padding: 18px 16px 12px; display: grid; justify-items: start; gap: 2px; }
+.entrada .secundario { width: 100%; }
+.entrada .discreto { padding-inline: 2px; }
+.fila { overflow-y: auto; }
+.todos:not(:empty) { padding: 0 16px 12px; }
+.todos .secundario { width: 100%; }
+.lista { list-style: none; margin: 0; padding: 0 0 12px; }
+.lista li { position: relative; }
+.lista .escolhido { background: var(--folha); box-shadow: inset 5px 0 0 var(--caneta); }
+.item { width: 100%; text-align: left; padding: 10px 34px 10px 18px; display: grid; gap: 1px; border-radius: 0; }
+.item:focus-visible { outline-offset: -3px; }
+.item strong { font-weight: 620; line-height: 1.3; overflow-wrap: anywhere; }
+.situacao { font-size: 0.88rem; color: var(--lapis); font-variant-numeric: tabular-nums; }
+.situacao.erro { font-weight: 600; color: var(--corretivo); }
+.tirar { position: absolute; top: 8px; right: 6px; width: 26px; height: 26px; line-height: 1; color: var(--lapis); opacity: 0; }
+li:hover .tirar, .tirar:focus-visible { opacity: 1; }
+.tirar:hover { color: var(--corretivo); }
+.ajustes { padding: 14px 16px 18px; display: grid; gap: 10px; border-top: 1px solid var(--traco); }
+
+.campo { display: grid; gap: 3px; }
+.campo > span { font-size: 0.88rem; color: var(--lapis); }
+.campo input, .campo select, .campo textarea { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid #8b9691; border-radius: 6px; background: var(--folha); }
+
+/* Versão e problemas */
+.rodape { display: grid; justify-items: start; font-size: 0.88rem; }
+.rodape > .discreto, .versao { padding: 2px 0; }
+.versao { color: var(--lapis); text-align: left; }
+.versao:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pe { padding: 10px 16px 14px; border-top: 1px solid var(--traco); }
+.vazio .rodape { position: absolute; left: 24px; bottom: 18px; max-width: 24rem; }
+.vazio .rodape p { color: inherit; }
+.novidade { display: grid; gap: 6px; justify-items: start; }
+.novidade:not(:empty) { padding-bottom: 8px; }
+.falha { display: grid; justify-items: start; }
+.falha .discreto { padding-inline: 0; }
+
+.relato { width: min(520px, calc(100vw - 48px)); max-height: calc(100vh - 32px); border: 0; border-radius: 14px; padding: 26px 28px; background: var(--eletronico); color: inherit; }
+.relato::backdrop { background: rgb(32 39 43 / 0.55); }
+.relato > * { display: grid; gap: 16px; }
+.relato textarea { resize: vertical; min-height: 5.5em; }
+.relato p { overflow-wrap: anywhere; user-select: text; }
+.relato .erro:empty { display: none; }
+.marcar { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+.marcar[hidden] { display: none; }
+.marcar input { width: 16px; height: 16px; margin: 4px 0 0; accent-color: var(--caneta); }
+.marcar small { display: block; font-size: 0.88rem; color: var(--lapis); }
+
+/* Antes de converter */
+.painel { overflow: auto; min-width: 0; }
+.formulario { max-width: 660px; padding: 34px 40px; display: grid; gap: 22px; justify-items: start; }
+.formulario .dois { width: 100%; display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; width: 100%; }
+legend { padding: 0 0 6px; font-weight: 680; }
+fieldset .dica { padding-bottom: 8px; }
+.tipo { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding: 10px 14px; border-radius: 10px; }
+.tipo:has(:checked) { background: var(--folha); }
+.tipo:has(:disabled) { opacity: 0.55; }
+.tipo input { margin: 5px 0 0; accent-color: var(--caneta); width: 16px; height: 16px; }
+.tipo > span { display: grid; }
+.tipo strong { font-weight: 620; }
+.tipo span span { color: var(--lapis); font-size: 0.94rem; }
+
+.espera { min-height: 100%; max-width: 520px; margin: auto; padding: 40px; display: grid; gap: 14px; align-content: center; }
+progress { width: 100%; height: 12px; accent-color: var(--caneta); }
+.etapa { font-variant-numeric: tabular-nums; color: var(--lapis); }
+
+/* Revisão */
+.revisao { height: 100%; display: flex; flex-direction: column; padding: 20px 24px 16px; gap: 14px; }
+.revisao header { display: flex; justify-content: space-between; align-items: start; gap: 24px; }
+.revisao header p { color: var(--lapis); font-size: 0.94rem; margin-top: 3px; }
+.revisao header .botoes { flex: none; flex-direction: row-reverse; }
+.recado:empty { display: none; }
+.recado .aviso { background: var(--folha); padding: 10px 14px; border-radius: 8px; max-width: none; user-select: text; overflow-wrap: anywhere; }
+.mesa { flex: 1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr) 210px; gap: 22px; min-height: 0; }
+.so-visor .mesa { grid-template: minmax(0, 1fr) / minmax(0, 520px); justify-content: center; }
+figure { margin: 0; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; }
+.papel { min-height: 0; display: grid; place-items: start center; }
+.papel img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; background: #fff; box-shadow: 0 0 0 1px var(--traco); }
+.kindle { justify-items: center; }
+.kindle .aparelho { height: 100%; width: 100%; padding: 14px 14px 30px; border-radius: 16px; min-height: 0; }
+iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 3px; background: #fff; }
+figcaption { display: flex; justify-content: center; align-items: center; gap: 10px; white-space: nowrap; min-height: 42px; color: var(--lapis); }
+figcaption label { font-variant-numeric: tabular-nums; }
+figcaption input { width: 4.2em; text-align: center; padding: 3px; border: 1px solid #8b9691; border-radius: 6px; background: var(--folha); appearance: textfield; }
+figcaption input::-webkit-inner-spin-button { display: none; }
+.passo { width: 34px; height: 34px; font-size: 1.35rem; line-height: 1; color: var(--tinta); }
+.passo:hover { background: var(--folha); }
+.menor { font-size: 0.95rem; }
+.maior { font-size: 1.4rem; }
+.kindle .secundario { font-size: 0.94rem; padding: 0.4rem 0.75rem; }
+
+.conferir { overflow-y: auto; display: grid; align-content: start; gap: 8px; }
+.conferir p { font-size: 0.94rem; color: var(--lapis); }
+.notas { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; }
+.notas button { width: 100%; text-align: left; display: grid; grid-template-columns: 3.1em 1fr; gap: 8px; align-items: baseline; padding: 7px 6px; font-size: 0.94rem; line-height: 1.35; }
+.notas button:hover, .notas [aria-current] { background: var(--folha); }
+mark { color: var(--tinta); font-weight: 680; text-align: center; font-variant-numeric: tabular-nums; background: linear-gradient(97deg, transparent 2%, var(--marca) 7%, var(--marca) 94%, transparent 98%); border-radius: 5px 2px 6px 3px; }
+
+/* Janela estreita: a revisão desce para uma faixa abaixo das duas páginas. */
+@media (max-width: 1080px) {
+  .mesa { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; }
+  .conferir { grid-column: 1 / -1; max-height: 104px; gap: 2px; }
+  .conferir p { display: none; }
+  .notas { margin: 0; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .notas button { font-size: 0.88rem; padding: 4px 6px; }
+  .revisao header p { font-size: 0.88rem; }
+}

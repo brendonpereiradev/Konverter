@@ -1,0 +1,31 @@
+[workspace]
+members = ["app/src-tauri"]
+
+[package]
+name = "konverter"
+version = "0.1.0"
+edition = "2024"
+description = "Converte mangás, HQs, webtoons e PDFs para o Kindle sem perder conteúdo."
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp"] }
+kindling-mobi = "0.46.4"
+mozjpeg = { version = "0.10.13", default-features = false }
+natord = "1"
+# Versão exata: veja `has_unicode_map_error` em src/livro/letras.rs.
+pdfium-render = "=0.9.8"
+rayon = "1"
+sevenz-rust2 = "0.30.0"
+tempfile = "3"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+
+# O layout percorre páginas pixel a pixel; sem otimização os testes demoram minutos.
+[profile.dev]
+opt-level = 2
+
+# As bibliotecas de imagem são lentas demais sem otimização, até em testes.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

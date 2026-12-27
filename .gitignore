@@ -1,0 +1,6 @@
+/target
+/vendor/pdfium/*.dll
+/saida
+/app/node_modules
+/app/dist
+/app/src-tauri/gen
