@@ -7,7 +7,7 @@ import * as nucleo from "./nucleo";
 import type { Andamento, Aviso, Feito, Tipo } from "./nucleo";
 import { relatar } from "./relato";
 import { aplicarTema } from "./tema";
-import { avisarRodape, iniciarRodape, rodape } from "./rodape";
+import { iniciarRodape, rodape } from "./rodape";
 
 type Estado = "lendo" | "novo" | "fila" | "convertendo" | "pronto" | "erro";
 
@@ -109,13 +109,25 @@ async function adicionar(caminhos: string[]) {
   }
 }
 
+/** Janela de escolha aberta: a atualização espera. */
+let escolhendo = false;
+
+async function escolher<T>(pergunta: Promise<T>) {
+  escolhendo = true;
+  try {
+    return await pergunta;
+  } finally {
+    escolhendo = false;
+  }
+}
+
 async function escolherArquivos() {
-  const r = await open({ multiple: true, filters: [{ name: "Arquivos", extensions: EXTENSOES }] });
+  const r = await escolher(open({ multiple: true, filters: [{ name: "Arquivos", extensions: EXTENSOES }] }));
   if (r) await adicionar(r);
 }
 
 async function escolherPasta() {
-  const r = await open({ directory: true });
+  const r = await escolher(open({ directory: true }));
   if (r) await adicionar([r]);
 }
 
@@ -310,7 +322,6 @@ function porcentagem(l: Livro) {
 const duvidas = (l: Livro): Aviso[] => (l.feito?.avisos ?? []).filter((a) => !l.aplicadas.has(a.pagina));
 
 function desenharLista() {
-  avisarRodape({ convertendo: livros.some((l) => l.estado === "convertendo" || l.estado === "fila"), comLivros: livros.length > 0 });
   const novos = livros.filter((l) => l.estado === "novo");
   todos.replaceChildren(
     ...(novos.length > 1
@@ -624,7 +635,6 @@ function mudou(l: Livro) {
 function desenhar() {
   if (!livros.length) {
     raiz.replaceChildren(vazio());
-    avisarRodape({ convertendo: false, comLivros: false });
     return;
   }
   if (!lateral.isConnected) {
@@ -656,4 +666,7 @@ window.addEventListener("unhandledrejection", (e) =>
 
 void aplicarTema(ajuste.tema);
 desenhar();
-void iniciarRodape(() => void relatar(atual()?.caminho));
+void iniciarRodape(
+  () => void relatar(atual()?.caminho),
+  () => !livros.length && !escolhendo && !document.querySelector("dialog[open]"),
+);

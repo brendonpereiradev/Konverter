@@ -32,6 +32,12 @@ body { margin: 0; user-select: none; overflow: hidden; }
   border: 3px dashed var(--caneta); border-radius: 18px; background: color-mix(in srgb, var(--eletronico) 92%, transparent);
 }
 
+.atualizando::after {
+  content: "Atualizando";
+  position: fixed; inset: 0; display: grid; place-items: center;
+  font-size: 1.6rem; font-weight: 650; background: var(--eletronico);
+}
+
 h1 { font-size: 1.35rem; line-height: 1.25; font-weight: 680; letter-spacing: -0.01em; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
 h2 { font-size: 1rem; font-weight: 680; margin: 0; }
 p { margin: 0; max-width: 68ch; }

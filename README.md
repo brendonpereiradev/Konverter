@@ -30,7 +30,7 @@ Para investigar: abra `relatorio.txt`, veja a versão e refaça a conversão do 
 
 ### Atualização
 
-O app instalado procura uma versão nova nos Releases do GitHub ao abrir e a cada seis horas. Ele baixa em segundo plano e instala ao fechar, ou na hora, em "Atualizar". Só aceita instalador assinado com a chave do projeto e com o número de versão assinado junto. Uma cópia avulsa do executável não se atualiza.
+O app instalado procura uma versão nova nos Releases do GitHub ao abrir e a cada seis horas. Ele baixa em segundo plano e, se a lista estiver vazia, fecha, instala e reabre sozinho. Com algum livro na lista, instala quando a pessoa fechar o app. Se a instalação imediata de uma versão falhar, ela não se repete ao abrir: fica para o fechamento. Só aceita instalador assinado com a chave do projeto e com o número de versão assinado junto. Uma cópia avulsa do executável não se atualiza.
 
 Para publicar uma versão:
 

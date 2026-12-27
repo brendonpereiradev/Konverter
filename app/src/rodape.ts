@@ -19,7 +19,7 @@ export const rodape = el(
 let numero = "";
 let pronta: string | null = null;
 let procurando = false;
-let ocupado = { convertendo: false, comLivros: false };
+let livre = () => false;
 
 const situacao = (texto = "") => (versao.textContent = `Versão ${numero}${texto && ` (${texto})`}`);
 
@@ -33,35 +33,27 @@ async function procurar() {
   } catch {
     situacao("falha ao verificar");
   }
+  if (pronta && livre()) await instalar();
   procurando = false;
-  desenharNovidade();
+  novidade.replaceChildren(...(pronta ? [el("p", {}, `Versão ${pronta}: instala ao fechar.`)] : []));
 }
 
-/** A atualização fecha o app: não aparece no meio de uma conversão. */
-export function avisarRodape(estado: typeof ocupado) {
-  ocupado = estado;
-  desenharNovidade();
+/** O app fecha e reabre sozinho; só acontece sem nenhum livro na lista. */
+async function instalar() {
+  document.body.classList.add("atualizando");
+  await new Promise((r) => setTimeout(r, 800));
+  try {
+    // Um arquivo pode ter sido solto na janela enquanto isso.
+    if (livre() && (await nucleo.atualizar())) return;
+  } catch {
+    // O motivo já está no registro; resta a instalação ao fechar.
+  }
+  document.body.classList.remove("atualizando");
 }
 
-function desenharNovidade() {
-  if (!pronta) return novidade.replaceChildren();
-  const agora = botao("Atualizar", "secundario", async () => {
-    agora.disabled = true;
-    try {
-      await nucleo.atualizar();
-    } catch (e) {
-      novidade.replaceChildren(el("p", { class: "erro" }, nucleo.falha(e).mensagem));
-    }
-  });
-  novidade.replaceChildren(
-    el("p", {}, `Versão ${pronta} disponível. Instala ao fechar.`),
-    ...(ocupado.convertendo ? [] : [agora]),
-    ...(ocupado.comLivros && !ocupado.convertendo ? [el("p", { class: "dica" }, "Atualizar limpa a lista.")] : []),
-  );
-}
-
-export async function iniciarRodape(relatar: () => void) {
+export async function iniciarRodape(relatar: () => void, semTrabalho: () => boolean) {
   relatarAtual = relatar;
+  livre = semTrabalho;
   numero = await getVersion();
   await procurar();
   setInterval(procurar, 6 * HORAS);

@@ -82,4 +82,5 @@ export const relatar = (caminho: string | null, descricao: string, comOriginal: 
 
 /** Devolve a versão que já está baixada e pronta para entrar. */
 export const procurarAtualizacao = () => invoke<string | null>("procurar_atualizacao");
-export const atualizar = () => invoke<void>("atualizar");
+/** Fecha, instala e reabre. `false`: esta versão já falhou assim uma vez. */
+export const atualizar = () => invoke<boolean>("atualizar");

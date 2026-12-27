@@ -1,7 +1,8 @@
 //! Atualização pelos Releases do GitHub.
 //!
-//! A versão nova é baixada em segundo plano e entra quando o app fecha, ou na
-//! hora, se a pessoa pedir. Só entra arquivo assinado com a chave do projeto.
+//! A versão nova é baixada em segundo plano. Ela entra na hora, se nada estiver
+//! aberto, ou quando o app fecha. Só entra arquivo assinado com a chave do
+//! projeto.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -77,14 +78,24 @@ pub fn limpar(app: &AppHandle) {
     }
 }
 
-/// Fecha o app, instala e abre de novo.
+/// Fecha o app, instala e abre de novo. Devolve `false` se esta versão já foi
+/// tentada assim: um instalador que falha não pode fechar o app toda vez que ele
+/// abre. Nesse caso, resta a instalação ao fechar.
 #[tauri::command(async)]
-pub fn atualizar(app: AppHandle) -> Result<(), Falha> {
+pub fn atualizar(app: AppHandle) -> Result<bool, Falha> {
+    let tentativa = app.path().app_local_data_dir()?.join("tentativa.txt");
+    let versao = app.state::<Baixada>().versao().ok_or("nenhuma atualização baixada")?;
+    if std::fs::read_to_string(&tentativa).is_ok_and(|v| v == versao) {
+        registro::anotar("atualizacao", json!({ "ja_tentada": versao }));
+        return Ok(false);
+    }
+    // Sem conseguir anotar a tentativa, também não arrisca.
+    std::fs::write(&tentativa, &versao)?;
     let (nova, dados) = app.state::<Baixada>().tirar().ok_or("nenhuma atualização baixada")?;
-    registro::anotar("atualizar", json!({ "versao": nova.version }));
+    registro::anotar("atualizar", json!({ "versao": versao }));
     // Se der certo, o programa termina aqui dentro. As pastas de trabalho são
     // apagadas na próxima abertura.
-    let Err(e) = nova.install(&dados) else { return Ok(()) };
+    let Err(e) = nova.install(&dados) else { return Ok(true) };
     registro::anotar("atualizacao", json!({ "erro": e.to_string() }));
     app.state::<Baixada>().guardar(nova, dados);
     Err(format!("falha ao instalar a atualização: {e}").into())
