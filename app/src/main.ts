@@ -268,7 +268,7 @@ const lateral = el(
     { class: "ajustes" },
     seletor("aparelho", "Kindle", APARELHOS),
     seletor("loja", "Amazon", [["com.br", "Brasil"], ["com", "EUA"]]),
-    seletor("tema", "Tema", [["sistema", "Sistema"], ["claro", "Claro"], ["escuro", "Escuro"]]),
+    seletor("tema", "Tema", [["sistema", "Sistema"], ["claro", "Claro"], ["escuro", "Escuro"], ["verde", "Verde"]]),
   ),
   el("div", { class: "pe" }),
 );

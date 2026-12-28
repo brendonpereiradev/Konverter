@@ -12,13 +12,27 @@
   --caneta-forte: light-dark(#143a89, #bdd2ff);
   --sobre-caneta: light-dark(#fff, #10213f);
   --corretivo: light-dark(#a8231c, #ff9d92);
-  /* O aparelho, o papel e o marca-texto são os mesmos nos dois temas. */
+  /* O papel e o marca-texto são os mesmos em todos os temas. */
   --aparelho: #20272b;
   --papel: #fbfcfa;
   --marca: #ffdf3d;
   font: 16px/1.5 "Atkinson Hyperlegible Next Variable", "Segoe UI", sans-serif;
   color: var(--tinta);
   background: var(--eletronico);
+}
+/* O verde "Matcha" do Kindle básico, também na moldura do aparelho. */
+:root[data-tema="verde"] {
+  --eletronico: #cfddc4;
+  --folha: #f3f8ee;
+  --alto: #fff;
+  --tinta: #1d2a1f;
+  --lapis: #45553f;
+  --traco: #afc3a2;
+  --borda: #71866a;
+  --caneta: #2c5f3a;
+  --caneta-forte: #1f4a2b;
+  --corretivo: #9b1c16;
+  --aparelho: #9db68f;
 }
 
 * { box-sizing: border-box; }
@@ -69,7 +83,7 @@ button { cursor: pointer; border: 0; background: none; border-radius: 8px; }
 .visor i { height: 9px; border-radius: 5px; background: #a9b1ac; }
 .visor i:nth-child(2) { width: 84%; }
 .visor i:nth-child(5) { width: 58%; }
-.visor .marcado { background: #1d4aa8; box-shadow: 0 0 0 9px var(--marca); border-radius: 2px; }
+.visor .marcado { background: light-dark(var(--caneta), #1d4aa8); box-shadow: 0 0 0 9px var(--marca); border-radius: 2px; }
 
 /* Lista de livros */
 .lateral { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; border-right: 1px solid var(--traco); }

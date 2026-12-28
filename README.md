@@ -1,95 +1,96 @@
-# Konverter
+<p align="center">
+  <img src="docs/readme/hero.svg" width="100%" alt="Konverter: PDFs, mangás, HQs e webtoons no Kindle, com a letra que você quiser e o gráfico inteiro. A capa é um Kindle verde: ele mostra uma página de PDF espremida, a tela pisca e a página aparece do tamanho certo.">
+</p>
 
-Converte mangás, HQs, webtoons e PDFs para o Kindle sem perder conteúdo.
+<p align="center">
+  <a href="https://github.com/brendonpereiradev/konverter/releases/latest/download/Konverter-Setup.exe"><strong>Baixar para Windows</strong></a>
+  &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="docs/Documenta%C3%A7%C3%A3o.md">Documentação</a>
+  &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="https://github.com/brendonpereiradev/konverter/releases">Versões</a>
+</p>
 
-## Instalar
+Um PDF feito para papel A4 fica minúsculo no Kindle. E, em muita conversão, o gráfico chega sem os nomes dos eixos. O Konverter nasceu de apostilas de faculdade com esses dois problemas: ele refaz o texto como o de um livro comum e leva cada gráfico inteiro, com rótulo e legenda.
 
-Baixe o [instalador para Windows](https://github.com/brendonpereiradev/konverter/releases/latest/download/Konverter-Setup.exe) e abra. O Windows pode avisar que o editor é desconhecido, porque o programa não tem assinatura paga: clique em "Mais informações" e "Executar assim mesmo". Depois disso, o Konverter se atualiza sozinho.
+![Tela de revisão do Konverter: a página do PDF à esquerda e, à direita, a mesma página dentro de um Kindle verde, com letra grande e o gráfico completo](docs/tela-revisao.png)
 
-## Aplicativo
+O PDF fica de um lado e o resultado do outro. Você confere antes de mandar.
 
-A janela fica em `app/` (Tauri 2, TypeScript sem framework). Ela analisa cada arquivo, sugere o tipo, converte, mostra o PDF ao lado do resultado e separa o livro para envio.
+## Texto ou imagem
 
-```powershell
-cd app; npm install; npx tauri build
-```
+<img src="docs/readme/formatos.svg" width="100%" alt="Dois Kindles com a mesma página. No formato Texto, a letra cresce, as linhas se arrumam e o gráfico continua inteiro. No formato Imagem, a página fica como no PDF e a letra não muda de tamanho.">
 
-O instalador sai em `target/release/bundle/nsis/`. Para desenvolver: `npx tauri dev`.
+O Konverter olha o arquivo e já sugere o formato. Se uma página específica ficar melhor do outro jeito, troque só ela na revisão.
 
-- **O envio usa o site do Send to Kindle**, que aceita EPUB de até 200 MB e não aceita MOBI. O app grava o EPUB em `Documentos\Konverter`, abre a pasta e a página da Amazon; quem arrasta e confirma é a pessoa. Não há API pública para enviar direto.
-- **"Salvar"** gera o `.mobi`.
-- **Cada conversão roda em outro processo** (o próprio executável, `operario.rs`). Um PDF defeituoso não derruba a janela, e cancelar é imediato.
-- **Revisão:** o app lista as páginas com possível erro, destaca o trecho e permite trocar a página pela imagem original.
-- `KONVERTER_TESTE=pasta` faz o envio gravar nessa pasta, sem abrir janelas.
+| Formato | Para quê |
+|:--|:--|
+| **Texto** | Livros e apostilas em PDF. Tem dicionário e índice |
+| **Imagem** | PDFs escaneados ou com layout que precisa ser mantido |
+| **Mangá** | Leitura da direita para a esquerda |
+| **HQ** | Leitura da esquerda para a direita |
+| **Webtoon** | Tira vertical, dividida entre os quadros |
 
-### Relatório de problemas
+Quadrinhos entram em CBZ, CBR, CB7, ZIP ou como uma pasta de imagens.
 
-"Suporte" grava um ZIP em `Documentos\Konverter`, que a pessoa envia por conta própria. Ele traz `relatorio.txt` (a descrição, o que foi feito com o livro escolhido e todo o fluxo), os registros das últimas 40 aberturas e, se a pessoa deixar marcado, o arquivo original. O nome da conta do Windows é trocado por `~`.
+## Nada some no caminho
 
-Para investigar: abra `relatorio.txt`, veja a versão e refaça a conversão do `original/` com o tipo, o aparelho e as páginas `inteiras` da linha `converter`. Em `falhou`, `codigo` é como o operário terminou, e `queixas`, o que ele escreveu antes de cair. O código fica em `registro.rs`.
+<img src="docs/readme/conferencia.svg" width="100%" alt="Quatro etapas. Desenha a página inteira. Separa o que é letra do que é imagem. Confere se as letras que saíram são as mesmas que entraram. Grava e abre o arquivo pronto para procurar tudo de novo.">
 
-### Atualização
+Se a conta das letras não fecha, a página vai inteira, como imagem, e aparece na lista de revisão. O mesmo vale para uma frase que parece interrompida: o trecho fica marcado em amarelo, com o PDF ao lado.
 
-O app instalado procura uma versão nova nos Releases do GitHub ao abrir e a cada seis horas. Ele baixa em segundo plano e, se a lista estiver vazia, fecha, instala e reabre sozinho. Com algum livro na lista, instala quando a pessoa fechar o app. Se a instalação imediata de uma versão falhar, ela não se repete ao abrir: fica para o fechamento. Só aceita instalador assinado com a chave do projeto e com o número de versão assinado junto. Uma cópia avulsa do executável não se atualiza.
+No formato Texto, só fica de fora o que se repete ou enfeita: cabeçalhos de página, molduras e desenhos de fundo.
 
-Para publicar uma versão:
+## Primeiro livro
 
-```powershell
-cd app; npm run publicar -- 0.2.0 "O que mudou nesta versão"
-```
+1. Baixe o [instalador](https://github.com/brendonpereiradev/konverter/releases/latest/download/Konverter-Setup.exe) e abra. O programa não tem assinatura paga, então o Windows pode avisar que o editor é desconhecido. Nesse caso, clique em **Mais informações** e em **Executar assim mesmo**.
+2. Arraste os arquivos para a janela, escolha o modelo do Kindle e clique em **Converter**.
+3. Olhe as páginas que aparecem em **Revisão**, se houver alguma.
+4. Clique em **Enviar**. O Konverter abre o Send to Kindle e a pasta com o livro. Arraste o arquivo para a página e confirme.
 
-O roteiro roda os testes, gera e assina o instalador, cria o Release e confere se o endereço público responde. Com `--ensaio`, para antes de publicar. A versão fica só em `app/src-tauri/Cargo.toml`.
+> [!TIP]
+> Prefere o cabo USB? Clique em **Salvar** e copie o `.mobi` para a pasta `documents` do Kindle.
 
-- **A chave de assinatura fica em `~/.tauri/konverter.key`**, fora do projeto. Guarde uma cópia: sem ela, os apps já instalados não aceitam mais atualizações. Nunca a coloque no repositório.
-- **O repositório dos Releases precisa ser público**, porque o app baixa sem conta. O endereço está em `tauri.conf.json`.
+## Da cor do seu Kindle
 
-## Linha de comando
+![A mesma tela do Konverter nos temas Claro, Verde e Escuro](docs/tela-temas.png)
 
-```powershell
-cargo run --release -- "apostila.pdf" --tipo livro --aparelho basic
-```
+Claro, Escuro, Verde ou o que o Windows estiver usando. O verde é o do Kindle que aparece lá em cima.
 
-- **Entrada:** PDF, CBZ/ZIP, CBR/RAR, CB7/7Z, CBT/TAR ou pasta de imagens.
-- **Tipo:** `livro` ou `estudo` para PDF; `manga`, `hq` ou `webtoon` para quadrinhos.
-  - `livro`: texto de verdade, com letra ajustável, dicionário e índice. Diagramas, tabelas e fórmulas vão como imagem. Precisa de texto gravado no PDF.
-  - `estudo`: a página como ela é, em telas prontas. Serve para PDF escaneado e para quem quer o layout original.
-- **Saída:** `.epub` (padrão, para o Send to Kindle), `.mobi` ou `.azw3` (cabo), pela extensão em `--saida`, que pode se repetir. Por cabo, prefira `.mobi`, para a capa aparecer na biblioteca.
-- **`--inteiras 12,57`:** no modo livro, manda essas páginas como imagem.
+## Também faz
 
-## Regras do projeto
+| | |
+|:--|:--|
+| **Fila** | Converte vários arquivos em sequência. Um PDF com defeito não derruba os outros |
+| **Atualização** | Baixa e instala a versão nova sozinho. Com livros na lista, espera você fechar |
+| **Suporte** | Gera um ZIP com o histórico e os erros, para você enviar quando algo der errado |
 
-- **PDF é sempre desenhado por inteiro.** Extrair só as imagens embutidas apaga rótulos e curvas desenhados por cima delas. `tests/fixtures/contornos.pdf` reproduz esse defeito.
-- **Nenhuma página some em silêncio.** Se uma página não abre, a conversão para e diz qual foi.
-- **`estudo` não descarta nada e não mexe no contraste.** Cabeçalho e rodapé podem mudar de posição, mas continuam lá.
-- **Em `estudo`, cada tela sai no tamanho exato do aparelho**, com a coluna de texto centralizada na largura. Imagens menores que a tela ganham faixas pretas no Kindle. Páginas longas continuam na tela seguinte, com corte só em linhas vazias. `--pagina-inteira` mantém uma tela por página, com letra menor.
-- **Diagramas formam um bloco com a legenda**, têm escala própria e ficam centralizados.
-- **Toda página é conferida.** Cada ponto de tinta tem de aparecer exatamente uma vez nas telas (`tela::conferir`). Se não fechar, ou se a página tiver duas colunas, ela sai inteira em uma tela e o programa avisa.
-- **O arquivo final também é conferido** antes de substituir o anterior (`arquivo.rs`). Uma falha nunca deixa um livro incompleto.
-- **Imagens têm no máximo 128 KB**, limite do leitor do Kindle. A compressão é nossa (`jpeg.rs`) porque o gerador reduziria a resolução pela metade em páginas densas. PNG seria mais nítido, mas há relatos de páginas em branco em alguns aparelhos.
+## O que ele não faz
 
-## Modo livro
+- Não abre PDF com senha nem livro protegido por DRM.
+- Não lê letra dentro de foto. PDF escaneado vai no formato Imagem.
+- Não envia sozinho para a Amazon. O Send to Kindle não tem uma forma pública de fazer isso, então a última etapa é sua. O limite dele é de 200 MB por arquivo.
 
-O código fica em `src/livro/`: `letras.rs` lê as letras, `pagina.rs` entende cada página, `mod.rs` junta o livro e `epub.rs` escreve o HTML.
+## Rodar pelo código
 
-- **Tinta que não é letra vira imagem**, com os rótulos que estão dentro ou colados nela. Na dúvida entre texto e imagem, vale a imagem.
-- **Moldura não é desenho.** Um traço que corre ao lado de um parágrafo fica de fora; os eixos de um gráfico, que têm a mesma forma, continuam com ele. Caixas com texto centralizado e legenda embaixo são um esquema, e vão como imagem.
-- **Linha de parágrafo dentro de uma imagem vira aviso**, porque a contagem de letras não percebe que ela saiu do lugar.
-- **Um texto só conta como parte da imagem se couber inteiro no recorte.** Pela metade, ele seria cortado sem ninguém perceber.
-- **Texto embaralhado é recusado.** Alguns PDFs mostram uma letra e gravam outra; a proporção de vogais denuncia, e a página vai como imagem. Se for quase tudo, o tipo indicado é `estudo`.
-- **Dúvidas viram avisos**, sem mudar o livro: frases que parecem interrompidas e palavras coladas.
-- **O que fica de fora, de propósito:** cabeçalhos repetidos (com letra diferente do texto ou afastados dele), molduras, desenhos de fundo e ícones que se repetem em quatro ou mais páginas. Linhas de resposta viram uma só. O número da página impressa vira a marca `[10]`.
-- **Conferência:** as letras de cada página têm de bater com as que saíram; se não baterem, a página vai inteira como imagem, com aviso. Depois, o texto e as imagens são procurados no arquivo final.
-- **Hífens e espaços duvidosos** ("organi-zação", "gráfi co") são resolvidos com o vocabulário do próprio livro.
-- `--html pasta` guarda o texto gerado e o `mapa.txt`, úteis para investigar uma página.
-
-## PDFium
-
-A leitura de PDF usa a biblioteca PDFium, que não fica no repositório. Coloque `pdfium.dll` e `LICENCAS.txt` (as licenças do PDFium, que vão no instalador) em `vendor/pdfium/`, ao lado do executável ou na pasta indicada por `KONVERTER_PDFIUM`. A cópia usada no desenvolvimento é a do pacote `pypdfium2` 5.16.0 (PDFium build 8216).
-
-## Testes
+O núcleo é em **Rust**. A janela é feita em **Tauri 2** com TypeScript. Precisa do [Rust](https://rustup.rs), do Node.js e da biblioteca PDFium em `vendor/pdfium/`, que não fica no repositório. A documentação mostra [de onde ela vem](docs/Documenta%C3%A7%C3%A3o.md#pdfium).
 
 ```powershell
-cargo test
+git clone https://github.com/brendonpereiradev/konverter.git
+cd konverter/app
+npm install
 ```
 
-Os testes abrem o arquivo gerado e conferem as imagens que ficaram dentro dele.
+| Comando | O que faz |
+|:--|:--|
+| `npx tauri dev` | Abre o app em modo de desenvolvimento, dentro de `app/` |
+| `npx tauri build` | Gera o executável e o instalador, dentro de `app/` |
+| `cargo test` | Executa os testes, que abrem o arquivo gerado e conferem o conteúdo |
+| `cargo run --release -- "apostila.pdf" --tipo livro` | Converte pela linha de comando |
+
+As [regras do projeto](docs/Documenta%C3%A7%C3%A3o.md#regras-do-projeto) explicam por que cada página é tratada desse jeito. Leia antes de mexer na conversão.
+
+---
+
+<p align="center">
+  <sub>O projeto não tem ligação com a Amazon.<br>Feito por <a href="https://github.com/brendonpereiradev">Brendon Pereira de Souza</a>.</sub>
+</p>

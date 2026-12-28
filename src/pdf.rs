@@ -40,7 +40,7 @@ fn abrir_pdfium() -> Result<Pdfium> {
             return Ok(Pdfium::new(ligacao));
         }
     }
-    bail!("biblioteca PDFium não encontrada; veja o README")
+    bail!("biblioteca PDFium não encontrada; veja docs/Documentação.md")
 }
 
 /// Altura do desenho usado para descobrir onde está o conteúdo.
